@@ -92,6 +92,9 @@ providers:
 - name: chinamax
   group: 🇨🇳 ChinaWebsites
   policy: DIRECT
+- name: cloudflare
+  group: 🌩 Cloudflare
+  policy: PROXY
 - name: lan
   group: DIRECT
   policy: DIRECT
