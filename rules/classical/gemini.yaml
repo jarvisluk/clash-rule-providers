@@ -5,6 +5,7 @@ payload:
   - DOMAIN-SUFFIX,bard.google.com
   - DOMAIN-KEYWORD,gemini
   - DOMAIN-KEYWORD,antigravity
+  - DOMAIN,robinfrontend-pa.googleapis.com
   - DOMAIN,cloudcode-pa.googleapis.com
   - DOMAIN,daily-cloudcode-pa.googleapis.com
   - DOMAIN,canary-cloudcode-pa.googleapis.com

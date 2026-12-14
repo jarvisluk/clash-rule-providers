@@ -19,7 +19,7 @@ end
 
 groups.each do |group|
   group.delete("use")
-  if %w[自动选择 🇭🇰\ 香港 🇯🇵\ 日本 🇺🇸\ 美国 🇸🇬\ 新加坡 🇹🇼\ 台湾 🌍\ 其他地区 🤖\ AI\ 支持地区].include?(group["name"])
+  if %w[自动选择 🇭🇰\ 香港 🇯🇵\ 日本 🇺🇸\ 美国 🇸🇬\ 新加坡 🇹🇼\ 台湾 🌍\ 其他地区].include?(group["name"])
     group["include-all"] = true
   end
   if group["proxies"].is_a?(Array)
@@ -27,7 +27,7 @@ groups.each do |group|
   end
 end
 
-regions = ["自动选择", "🇭🇰 香港", "🇯🇵 日本", "🇺🇸 美国", "🇸🇬 新加坡", "🇹🇼 台湾", "🌍 其他地区", "🤖 AI 支持地区", "DIRECT"]
+regions = ["自动选择", "🇭🇰 香港", "🇯🇵 日本", "🇺🇸 美国", "🇸🇬 新加坡", "🇹🇼 台湾", "🌍 其他地区", "DIRECT"]
 first = groups.find { |group| group["name"] == "🌍一级代理" }
 second = groups.find { |group| group["name"] == "🌐二级代理" }
 third = groups.find { |group| group["name"] == "🛡️三级代理" }
