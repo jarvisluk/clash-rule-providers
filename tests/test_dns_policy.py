@@ -135,6 +135,15 @@ class DnsPolicyTests(unittest.TestCase):
         self.assertTrue(lines[sets[0] - 2].startswith(("DOMAIN", "IP-CIDR")))
         self.assertTrue(any("ChinaMax_Domain.list" in line for line in lines))
 
+    def test_shadowrocket_includes_aggregated_proxy_groups(self):
+        text = build()
+        self.assertIn("[Proxy Group]", text)
+        self.assertIn("🚀 节点选择 = select,🇯🇵 NRT-全部,", text)
+        for group in ("🇯🇵 NRT-HY2", "🇯🇵 NRT-TUIC", "🇯🇵 NRT-AnyTLS", "🇯🇵 NRT-Reality", "🇯🇵 NRT-全部",
+                      "🇺🇸 PHX-HY2", "🇺🇸 PHX-TUIC", "🇺🇸 PHX-AnyTLS", "🇺🇸 PHX-Reality", "🇺🇸 PHX-全部"):
+            self.assertIn(f"{group} = url-test,", text)
+        self.assertIn("FINAL,🚀 节点选择", text)
+
 
 if __name__ == "__main__":
     unittest.main()

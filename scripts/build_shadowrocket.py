@@ -16,6 +16,50 @@ UPDATE_URL = "https://raw.githubusercontent.com/jarvisluk/clash-rule-providers/m
 
 ROUTING = ROOT / "policy" / "routing.yaml"
 SUPPORTED = {"DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD", "IP-CIDR", "IP-CIDR6", "DST-PORT"}
+PROXY_GROUP_NAME = "🚀 节点选择"
+URL_TEST_URL = "http://www.gstatic.com/generate_204"
+AGGREGATED_GROUPS = [
+    ("🇯🇵 NRT-HY2", "^JP-NRT-.*-HY2$"),
+    ("🇯🇵 NRT-TUIC", "^JP-NRT-.*-TUIC$"),
+    ("🇯🇵 NRT-AnyTLS", "^JP-NRT-.*-AnyTLS$"),
+    ("🇯🇵 NRT-Reality", "^JP-NRT-.*-Reality$"),
+    ("🇯🇵 NRT-全部", "^JP-NRT-"),
+    ("🇺🇸 PHX-HY2", "^US-PHX-.*-HY2$"),
+    ("🇺🇸 PHX-TUIC", "^US-PHX-.*-TUIC$"),
+    ("🇺🇸 PHX-AnyTLS", "^US-PHX-.*-AnyTLS$"),
+    ("🇺🇸 PHX-Reality", "^US-PHX-.*-Reality$"),
+    ("🇺🇸 PHX-全部", "^US-PHX-"),
+]
+
+
+def shadowrocket_proxy_groups() -> list[str]:
+    select_members = [
+        "🇯🇵 NRT-全部",
+        "🇯🇵 NRT-HY2",
+        "🇯🇵 NRT-TUIC",
+        "🇯🇵 NRT-AnyTLS",
+        "🇯🇵 NRT-Reality",
+        "🇺🇸 PHX-全部",
+        "🇺🇸 PHX-HY2",
+        "🇺🇸 PHX-TUIC",
+        "🇺🇸 PHX-AnyTLS",
+        "🇺🇸 PHX-Reality",
+        "PROXY",
+    ]
+    lines = [
+        "[Proxy Group]",
+        f"{PROXY_GROUP_NAME} = select,{','.join(select_members)},policy-select-name=🇯🇵 NRT-全部",
+    ]
+    for name, pattern in AGGREGATED_GROUPS:
+        lines.append(
+            f"{name} = url-test,url={URL_TEST_URL},"
+            f"interval=300,tolerance=50,timeout=5,select=0,policy-regex-filter={pattern}"
+        )
+    return lines
+
+
+def rule_policy(policy: str) -> str:
+    return PROXY_GROUP_NAME if policy == "PROXY" else policy
 
 
 def load_routing():
@@ -53,6 +97,8 @@ def build() -> str:
         f"update-url = {UPDATE_URL}",
         *shadowrocket_general(policy),
         "",
+        *shadowrocket_proxy_groups(),
+        "",
         "[Rule]",
     ]
     for index, name in enumerate(order):
@@ -75,12 +121,12 @@ def build() -> str:
             )
             if fields[0] not in SUPPORTED or not valid_options or not fields[1]:
                 raise ValueError(f"Unsupported rule in {name}: {raw}")
-            fields.insert(2, policies[name])
+            fields.insert(2, rule_policy(policies[name]))
             lines.append(",".join(fields))
     if rule_sets:
         lines.append("# third-party rule sets")
-    lines.extend(f"{item['type']},{item['url']},{item['policy']}" for item in rule_sets)
-    lines.extend([f"GEOIP,CN,{policies['geoip-cn']}", f"FINAL,{policies['final']}",
+    lines.extend(f"{item['type']},{item['url']},{rule_policy(item['policy'])}" for item in rule_sets)
+    lines.extend([f"GEOIP,CN,{rule_policy(policies['geoip-cn'])}", f"FINAL,{rule_policy(policies['final'])}",
                   "", *shadowrocket_hosts(policy), ""])
     return "\n".join(lines)
 
