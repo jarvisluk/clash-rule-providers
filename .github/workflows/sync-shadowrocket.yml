@@ -76,7 +76,7 @@ jobs:
             python scripts/build_dns.py
             python -m unittest discover -s tests
             node tests/dns_override.test.js
-            git add shadowrocket/ruleproviders.conf mihomo/dns.yaml mihomo/dns-override.js flclash/dns-override.js
+            git add shadowrocket/ruleproviders.conf shadowrocket/ruleproviders-plain.conf mihomo/dns.yaml mihomo/dns-override.js flclash/dns-override.js
             if git diff --cached --quiet; then
               echo 'Client configurations are already current.'
               exit 0

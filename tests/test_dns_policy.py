@@ -9,7 +9,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from dns_policy import load_policy, mihomo_config, shadowrocket_general
 from build_dns import outputs
-from build_shadowrocket import build
+from build_shadowrocket import PLAIN_UPDATE_URL, build, build_plain
 from install_local_dns import attach_policy, merge_config
 
 
@@ -76,6 +76,7 @@ class DnsPolicyTests(unittest.TestCase):
             self.assertEqual(path.read_text(), expected, str(path))
         root = Path(__file__).resolve().parents[1]
         self.assertEqual((root / "shadowrocket/ruleproviders.conf").read_text(), build())
+        self.assertEqual((root / "shadowrocket/ruleproviders-plain.conf").read_text(), build_plain())
 
     def test_install_preserves_routing_and_is_repeatable(self):
         from build_dns import override_script
@@ -143,6 +144,13 @@ class DnsPolicyTests(unittest.TestCase):
                       "🇺🇸 PHX-HY2", "🇺🇸 PHX-TUIC", "🇺🇸 PHX-AnyTLS", "🇺🇸 PHX-Reality", "🇺🇸 PHX-全部"):
             self.assertIn(f"{group} = url-test,", text)
         self.assertIn("FINAL,🚀 节点选择", text)
+
+    def test_shadowrocket_plain_config_follows_selected_proxy(self):
+        text = build_plain()
+        self.assertIn(f"update-url = {PLAIN_UPDATE_URL}", text)
+        self.assertNotIn("[Proxy Group]", text)
+        self.assertIn("FINAL,PROXY", text)
+        self.assertIn("DST-PORT,53,REJECT", text)
 
 
 if __name__ == "__main__":

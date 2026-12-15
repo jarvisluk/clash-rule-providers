@@ -12,7 +12,9 @@ from dns_policy import load_policy, shadowrocket_general, shadowrocket_hosts
 ROOT = Path(__file__).resolve().parents[1]
 PROVIDERS = ROOT / "rules" / "classical"
 OUTPUT = ROOT / "shadowrocket" / "ruleproviders.conf"
+PLAIN_OUTPUT = ROOT / "shadowrocket" / "ruleproviders-plain.conf"
 UPDATE_URL = "https://raw.githubusercontent.com/jarvisluk/clash-rule-providers/main/shadowrocket/ruleproviders.conf"
+PLAIN_UPDATE_URL = "https://raw.githubusercontent.com/jarvisluk/clash-rule-providers/main/shadowrocket/ruleproviders-plain.conf"
 
 ROUTING = ROOT / "policy" / "routing.yaml"
 SUPPORTED = {"DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD", "IP-CIDR", "IP-CIDR6", "DST-PORT"}
@@ -58,8 +60,8 @@ def shadowrocket_proxy_groups() -> list[str]:
     return lines
 
 
-def rule_policy(policy: str) -> str:
-    return PROXY_GROUP_NAME if policy == "PROXY" else policy
+def rule_policy(policy: str, include_proxy_groups: bool = True) -> str:
+    return PROXY_GROUP_NAME if include_proxy_groups and policy == "PROXY" else policy
 
 
 def load_routing():
@@ -83,7 +85,7 @@ def load_routing():
     return order, policies, rule_sets
 
 
-def build() -> str:
+def build(include_proxy_groups: bool = True, update_url: str = UPDATE_URL) -> str:
     policy = load_policy()
     order, policies, rule_sets = load_routing()
     actual = {path.stem for path in PROVIDERS.glob("*.yaml")}
@@ -94,13 +96,13 @@ def build() -> str:
         "# Generated from jarvisluk/clash-rule-providers rules/classical/*.yaml and policy/routing.yaml.",
         "# Node subscription is configured separately in Shadowrocket.",
         "[General]",
-        f"update-url = {UPDATE_URL}",
+        f"update-url = {update_url}",
         *shadowrocket_general(policy),
         "",
-        *shadowrocket_proxy_groups(),
-        "",
-        "[Rule]",
     ]
+    if include_proxy_groups:
+        lines.extend([*shadowrocket_proxy_groups(), ""])
+    lines.append("[Rule]")
     for index, name in enumerate(order):
         if index == 1:
             # Known public DNS endpoints are hijacked above; reject any other
@@ -121,17 +123,31 @@ def build() -> str:
             )
             if fields[0] not in SUPPORTED or not valid_options or not fields[1]:
                 raise ValueError(f"Unsupported rule in {name}: {raw}")
-            fields.insert(2, rule_policy(policies[name]))
+            fields.insert(2, rule_policy(policies[name], include_proxy_groups))
             lines.append(",".join(fields))
     if rule_sets:
         lines.append("# third-party rule sets")
-    lines.extend(f"{item['type']},{item['url']},{rule_policy(item['policy'])}" for item in rule_sets)
-    lines.extend([f"GEOIP,CN,{rule_policy(policies['geoip-cn'])}", f"FINAL,{rule_policy(policies['final'])}",
-                  "", *shadowrocket_hosts(policy), ""])
+    lines.extend(
+        f"{item['type']},{item['url']},{rule_policy(item['policy'], include_proxy_groups)}"
+        for item in rule_sets
+    )
+    lines.extend([
+        f"GEOIP,CN,{rule_policy(policies['geoip-cn'], include_proxy_groups)}",
+        f"FINAL,{rule_policy(policies['final'], include_proxy_groups)}",
+        "",
+        *shadowrocket_hosts(policy),
+        "",
+    ])
     return "\n".join(lines)
+
+
+def build_plain() -> str:
+    return build(include_proxy_groups=False, update_url=PLAIN_UPDATE_URL)
 
 
 if __name__ == "__main__":
     OUTPUT.parent.mkdir(exist_ok=True)
     OUTPUT.write_text(build())
+    PLAIN_OUTPUT.write_text(build_plain())
     print(OUTPUT)
+    print(PLAIN_OUTPUT)
