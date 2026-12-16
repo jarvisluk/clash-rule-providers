@@ -2,6 +2,12 @@ payload:
   - DOMAIN,junrong.synology.me
   - DOMAIN,magpie.jellymilk.qzz.io
   - DOMAIN-SUFFIX,jellymilk.qzz.io
+  - DOMAIN,blueberry.qzz.io
   - IP-CIDR,129.146.21.0/32,no-resolve
   - IP-CIDR,158.101.0.136/32,no-resolve
+  - IP-CIDR,161.153.111.198/32,no-resolve
+  - IP-CIDR,129.203.159.7/32,no-resolve
+  - IP-CIDR,168.110.17.130/32,no-resolve
+  - IP-CIDR,129.203.192.112/32,no-resolve
+  - IP-CIDR,129.203.178.175/32,no-resolve
   - IP-CIDR,144.34.152.176/32,no-resolve

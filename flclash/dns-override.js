@@ -26,20 +26,17 @@ function applyPersonalDnsPolicy(config, appOwnsTun = false) {
       "+.stun.*.*.*"
     ],
     "default-nameserver": [
-      "https://223.5.5.5/dns-query",
-      "https://223.6.6.6/dns-query"
+      "https://223.5.5.5/dns-query"
     ],
     "proxy-server-nameserver": [
-      "https://dns.alidns.com/dns-query#DIRECT",
-      "https://doh.pub/dns-query#DIRECT"
+      "https://dns.alidns.com/dns-query#DIRECT"
     ],
     "nameserver": [
       "https://1.1.1.1/dns-query#Final",
       "https://8.8.8.8/dns-query#Final"
     ],
     "direct-nameserver": [
-      "https://dns.alidns.com/dns-query#DIRECT",
-      "https://doh.pub/dns-query#DIRECT"
+      "https://dns.alidns.com/dns-query#DIRECT"
     ],
     "direct-nameserver-follow-policy": true,
     "nameserver-policy": {
@@ -48,8 +45,7 @@ function applyPersonalDnsPolicy(config, appOwnsTun = false) {
       "+.home.arpa": "system",
       "+.ts.net": "100.100.100.100#DIRECT",
       "geosite:cn": [
-        "https://dns.alidns.com/dns-query#DIRECT",
-        "https://doh.pub/dns-query#DIRECT"
+        "https://dns.alidns.com/dns-query#DIRECT"
       ]
     },
     "fallback": [],

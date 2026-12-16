@@ -56,7 +56,7 @@ def shadowrocket_proxy_groups() -> list[str]:
     lines = [
         "[Proxy Group]",
         f"{PROXY_GROUP_NAME} = select,{','.join(select_members)},policy-select-name={FALLBACK_GROUP_NAME}",
-        f"{FALLBACK_GROUP_NAME} = fallback,🇯🇵 NRT-全部,🇺🇸 PHX-全部,{ALL_URL_TEST_GROUP_NAME},PROXY,url={URL_TEST_URL},interval=300,timeout=5",
+        f"{FALLBACK_GROUP_NAME} = fallback,🇯🇵 NRT-全部,🇯🇵 NRT-AnyTLS,🇯🇵 NRT-Reality,🇺🇸 PHX-全部,{ALL_URL_TEST_GROUP_NAME},PROXY,url={URL_TEST_URL},interval=180,timeout=5",
         f"{ALL_URL_TEST_GROUP_NAME} = url-test,url={URL_TEST_URL},interval=300,tolerance=50,timeout=5,select=0,policy-regex-filter={ALL_NODES_REGEX}",
     ]
     for name, pattern in AGGREGATED_GROUPS:
