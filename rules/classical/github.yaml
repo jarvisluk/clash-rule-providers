@@ -1,4 +1,7 @@
 payload:
+  - DOMAIN-SUFFIX,github.com
+  - DOMAIN-SUFFIX,github.io
+  - DOMAIN-SUFFIX,githubassets.com
   - DOMAIN-SUFFIX,actions.githubusercontent.com
   - DOMAIN-SUFFIX,objects.githubusercontent.com
   - DOMAIN-SUFFIX,raw.githubusercontent.com
