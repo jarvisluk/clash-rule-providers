@@ -31,25 +31,33 @@ class DnsPolicyTests(unittest.TestCase):
         self.assertEqual(dns["proxy-server-nameserver"],
                          [url + "#DIRECT" for url in policy["direct_resolvers"]])
         general = "\n".join(shadowrocket_general(policy))
-        self.assertIn("proxy-dns-server = " + ",".join(policy["bootstrap_resolvers"]), general)
-        self.assertIn("dns-direct-system = false", general)
-        self.assertIn("dns-fallback-system = false", general)
-        self.assertIn("always-ip-address = true", general)
+        self.assertIn("proxy-dns-server = https://223.5.5.5/dns-query#no-h3,223.5.5.5", general)
+        self.assertIn("dns-direct-system = true", general)
+        self.assertIn("dns-fallback-system = true", general)
+        self.assertIn("always-ip-address = false", general)
+        self.assertIn("ipv6 = false", general)
 
-    def test_shadowrocket_uses_the_same_public_resolvers(self):
+    def test_shadowrocket_uses_fast_direct_dns_and_system_bypass(self):
         policy = load_policy()
         general = dict(line.split(" = ", 1) for line in shadowrocket_general(policy)
                        if " = " in line)
-        expected = ",".join(url + "#proxy" for url in policy["public_resolvers"])
-        for key in ("dns-server", "fallback-dns-server"):
-            self.assertEqual(general[key], expected)
-        self.assertEqual(general["direct-dns-server"], ",".join(policy["direct_resolvers"]))
+        expected_direct = ",".join([*(f"{url}#no-h3" for url in policy["direct_resolvers"]),
+                                    "223.5.5.5", "119.29.29.29"])
+        self.assertEqual(general["dns-server"], expected_direct)
+        self.assertEqual(general["direct-dns-server"], expected_direct)
+        self.assertEqual(general["fallback-dns-server"], "system")
+        self.assertEqual(general["bypass-system"], "true")
+        self.assertIn("192.168.0.0/16", general["skip-proxy"])
+        self.assertIn("192.168.0.0/16", general["tun-excluded-routes"])
+        self.assertEqual(general["always-ip-address"], "false")
+        self.assertEqual(general["ipv6"], "false")
+        self.assertNotIn("hijack-dns", general)
         real = general["always-real-ip"].split(",")
         self.assertIn("ts.net", real)
         self.assertIn("*.ts.net", real)
         self.assertIn("*.lan", real)
         self.assertFalse(any(name.startswith("+.") for name in real))
-        self.assertIn("DST-PORT,53,REJECT", build())
+        self.assertNotIn("DST-PORT,53,REJECT", build())
 
     def test_public_names_cannot_use_local_exception(self):
         policy = copy.deepcopy(load_policy())
@@ -126,25 +134,31 @@ class DnsPolicyTests(unittest.TestCase):
             "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/anthropic.mrs"))
 
     def test_shadowrocket_rule_sets_follow_personal_rules(self):
-        from build_shadowrocket import load_routing
+        from build_shadowrocket import EXCLUDED_SHADOWROCKET_RULE_SET_MARKERS, load_routing
         _, _, rule_sets = load_routing()
+        expected_sets = [
+            item for item in rule_sets
+            if not any(marker in item["url"] for marker in EXCLUDED_SHADOWROCKET_RULE_SET_MARKERS)
+        ]
         lines = build().splitlines()
         sets = [i for i, line in enumerate(lines) if line.startswith(("RULE-SET,", "DOMAIN-SET,"))]
-        self.assertEqual(len(sets), len(rule_sets))
+        self.assertEqual(len(sets), len(expected_sets))
         self.assertEqual(sets, list(range(sets[0], sets[0] + len(sets))))
         self.assertTrue(lines[sets[-1] + 1].startswith("GEOIP,CN,"))
         self.assertTrue(lines[sets[0] - 2].startswith(("DOMAIN", "IP-CIDR")))
-        self.assertTrue(any("ChinaMax_Domain.list" in line for line in lines))
+        self.assertFalse(any("ChinaMax" in line for line in lines))
 
-    def test_shadowrocket_includes_aggregated_proxy_groups(self):
+    def test_shadowrocket_includes_core_proxy_groups(self):
         text = build()
         self.assertIn("[Proxy Group]", text)
-        self.assertIn("🚀 节点选择 = select,♻️ 自动兜底,⚡ 全部测速,🇯🇵 NRT-全部,", text)
-        self.assertIn("♻️ 自动兜底 = fallback,🇯🇵 NRT-全部,🇯🇵 NRT-AnyTLS,🇯🇵 NRT-Reality,🇺🇸 PHX-全部,⚡ 全部测速,PROXY,", text)
+        self.assertIn("🚀 节点选择 = select,♻️ 自动兜底,⚡ 全部测速,🇯🇵 NRT-全部,🇺🇸 PHX-全部,PROXY,", text)
+        self.assertIn("♻️ 自动兜底 = fallback,🇯🇵 NRT-全部,🇺🇸 PHX-全部,⚡ 全部测速,PROXY,", text)
         self.assertIn("⚡ 全部测速 = url-test,", text)
-        for group in ("🇯🇵 NRT-HY2", "🇯🇵 NRT-TUIC", "🇯🇵 NRT-AnyTLS", "🇯🇵 NRT-Reality", "🇯🇵 NRT-全部",
-                      "🇺🇸 PHX-HY2", "🇺🇸 PHX-TUIC", "🇺🇸 PHX-AnyTLS", "🇺🇸 PHX-Reality", "🇺🇸 PHX-全部"):
+        for group in ("🇯🇵 NRT-全部", "🇺🇸 PHX-全部"):
             self.assertIn(f"{group} = url-test,", text)
+        for removed in ("🇯🇵 NRT-HY2", "🇯🇵 NRT-TUIC", "🇯🇵 NRT-AnyTLS", "🇯🇵 NRT-Reality",
+                        "🇺🇸 PHX-HY2", "🇺🇸 PHX-TUIC", "🇺🇸 PHX-AnyTLS", "🇺🇸 PHX-Reality"):
+            self.assertNotIn(removed, text)
         self.assertIn("FINAL,🚀 节点选择", text)
 
     def test_shadowrocket_plain_config_follows_selected_proxy(self):
@@ -152,7 +166,7 @@ class DnsPolicyTests(unittest.TestCase):
         self.assertIn(f"update-url = {PLAIN_UPDATE_URL}", text)
         self.assertNotIn("[Proxy Group]", text)
         self.assertIn("FINAL,PROXY", text)
-        self.assertIn("DST-PORT,53,REJECT", text)
+        self.assertNotIn("DST-PORT,53,REJECT", text)
 
 
 if __name__ == "__main__":

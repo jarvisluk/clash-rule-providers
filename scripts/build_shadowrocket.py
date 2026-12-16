@@ -24,17 +24,10 @@ ALL_URL_TEST_GROUP_NAME = "⚡ 全部测速"
 ALL_NODES_REGEX = "^(?!.*(剩余|到期|流量|官网|重置|套餐|GB|Expire|Traffic)).*$"
 URL_TEST_URL = "http://www.gstatic.com/generate_204"
 AGGREGATED_GROUPS = [
-    ("🇯🇵 NRT-HY2", "JP-NRT-.*-HY2$"),
-    ("🇯🇵 NRT-TUIC", "JP-NRT-.*-TUIC$"),
-    ("🇯🇵 NRT-AnyTLS", "JP-NRT-.*-AnyTLS$"),
-    ("🇯🇵 NRT-Reality", "JP-NRT-.*-Reality$"),
     ("🇯🇵 NRT-全部", "JP-NRT-"),
-    ("🇺🇸 PHX-HY2", "US-PHX-.*-HY2$"),
-    ("🇺🇸 PHX-TUIC", "US-PHX-.*-TUIC$"),
-    ("🇺🇸 PHX-AnyTLS", "US-PHX-.*-AnyTLS$"),
-    ("🇺🇸 PHX-Reality", "US-PHX-.*-Reality$"),
     ("🇺🇸 PHX-全部", "US-PHX-"),
 ]
+EXCLUDED_SHADOWROCKET_RULE_SET_MARKERS = ("/ChinaMax/",)
 
 
 def shadowrocket_proxy_groups() -> list[str]:
@@ -42,27 +35,19 @@ def shadowrocket_proxy_groups() -> list[str]:
         FALLBACK_GROUP_NAME,
         ALL_URL_TEST_GROUP_NAME,
         "🇯🇵 NRT-全部",
-        "🇯🇵 NRT-HY2",
-        "🇯🇵 NRT-TUIC",
-        "🇯🇵 NRT-AnyTLS",
-        "🇯🇵 NRT-Reality",
         "🇺🇸 PHX-全部",
-        "🇺🇸 PHX-HY2",
-        "🇺🇸 PHX-TUIC",
-        "🇺🇸 PHX-AnyTLS",
-        "🇺🇸 PHX-Reality",
         "PROXY",
     ]
     lines = [
         "[Proxy Group]",
         f"{PROXY_GROUP_NAME} = select,{','.join(select_members)},policy-select-name={FALLBACK_GROUP_NAME}",
-        f"{FALLBACK_GROUP_NAME} = fallback,🇯🇵 NRT-全部,🇯🇵 NRT-AnyTLS,🇯🇵 NRT-Reality,🇺🇸 PHX-全部,{ALL_URL_TEST_GROUP_NAME},PROXY,url={URL_TEST_URL},interval=180,timeout=5",
-        f"{ALL_URL_TEST_GROUP_NAME} = url-test,url={URL_TEST_URL},interval=300,tolerance=50,timeout=5,select=0,policy-regex-filter={ALL_NODES_REGEX}",
+        f"{FALLBACK_GROUP_NAME} = fallback,🇯🇵 NRT-全部,🇺🇸 PHX-全部,{ALL_URL_TEST_GROUP_NAME},PROXY,url={URL_TEST_URL},interval=300,timeout=5",
+        f"{ALL_URL_TEST_GROUP_NAME} = url-test,url={URL_TEST_URL},interval=600,tolerance=50,timeout=5,select=0,policy-regex-filter={ALL_NODES_REGEX}",
     ]
     for name, pattern in AGGREGATED_GROUPS:
         lines.append(
             f"{name} = url-test,url={URL_TEST_URL},"
-            f"interval=300,tolerance=50,timeout=5,select=0,policy-regex-filter={pattern}"
+            f"interval=600,tolerance=50,timeout=5,select=0,policy-regex-filter={pattern}"
         )
     return lines
 
@@ -110,11 +95,7 @@ def build(include_proxy_groups: bool = True, update_url: str = UPDATE_URL) -> st
     if include_proxy_groups:
         lines.extend([*shadowrocket_proxy_groups(), ""])
     lines.append("[Rule]")
-    for index, name in enumerate(order):
-        if index == 1:
-            # Known public DNS endpoints are hijacked above; reject any other
-            # plaintext DNS that remains. Private LAN destinations precede this.
-            lines.append("DST-PORT,53,REJECT")
+    for name in order:
         lines.append(f"# {name}")
         source = yaml.safe_load((PROVIDERS / f"{name}.yaml").read_text())
         payload = source.get("payload") if isinstance(source, dict) else None
@@ -132,11 +113,15 @@ def build(include_proxy_groups: bool = True, update_url: str = UPDATE_URL) -> st
                 raise ValueError(f"Unsupported rule in {name}: {raw}")
             fields.insert(2, rule_policy(policies[name], include_proxy_groups))
             lines.append(",".join(fields))
-    if rule_sets:
+    filtered_rule_sets = [
+        item for item in rule_sets
+        if not any(marker in item["url"] for marker in EXCLUDED_SHADOWROCKET_RULE_SET_MARKERS)
+    ]
+    if filtered_rule_sets:
         lines.append("# third-party rule sets")
     lines.extend(
         f"{item['type']},{item['url']},{rule_policy(item['policy'], include_proxy_groups)}"
-        for item in rule_sets
+        for item in filtered_rule_sets
     )
     lines.extend([
         f"GEOIP,CN,{rule_policy(policies['geoip-cn'], include_proxy_groups)}",

@@ -85,25 +85,27 @@ def mihomo_config(policy):
 
 
 def shadowrocket_general(policy):
-    public = ",".join(f"{url}#proxy" for url in policy["public_resolvers"])
-    direct = ",".join(policy["direct_resolvers"])
+    direct_doh = [f"{url}#no-h3" for url in policy["direct_resolvers"]]
+    direct_dns = ",".join([*direct_doh, "223.5.5.5", "119.29.29.29"])
+    bootstrap_dns = ",".join([*(f"{url}#no-h3" for url in policy["bootstrap_resolvers"]), "223.5.5.5"])
     return [
-        "# Generated from policy/dns.yaml; default DNS uses the selected proxy, DIRECT uses domestic DoH.",
-        f"dns-server = {public}",
-        f"direct-dns-server = {direct}",
-        f"fallback-dns-server = {public}",
-        "proxy-dns-server = " + ",".join(policy["bootstrap_resolvers"]),
-        "dns-direct-system = false",
-        "dns-fallback-system = false",
-        "dns-direct-fallback-proxy = true",
-        # Resolve proxy destinations through the same DoH endpoints, not node DNS.
-        "always-ip-address = true",
-        "use-local-host-item-for-proxy = true",
+        "# Generated from policy/dns.yaml; fast direct DNS locally, proxy domains resolve remotely.",
+        "bypass-system = true",
+        "skip-proxy = 192.168.0.0/16,10.0.0.0/8,172.16.0.0/12,localhost,*.local,e.crashlytics.com,captive.apple.com,sequoia.apple.com,seed-sequoia.siri.apple.com,*.ls.apple.com",
+        "tun-excluded-routes = 10.0.0.0/8,100.64.0.0/10,127.0.0.0/8,169.254.0.0/16,172.16.0.0/12,192.0.0.0/24,192.168.0.0/16,224.0.0.0/4,255.255.255.255/32",
+        f"dns-server = {direct_dns}",
+        f"direct-dns-server = {direct_dns}",
+        "fallback-dns-server = system",
+        f"proxy-dns-server = {bootstrap_dns}",
+        "dns-direct-system = true",
+        "dns-fallback-system = true",
+        "dns-direct-fallback-proxy = false",
+        "always-ip-address = false",
+        "use-local-host-item-for-proxy = false",
         "private-ip-answer = true",
         "udp-policy-not-supported-behaviour = REJECT",
-        f"ipv6 = {str(policy['ipv6']).lower()}",
+        "ipv6 = false",
         "prefer-ipv6 = false",
-        "hijack-dns = " + ",".join(f"{ip}:53" for ip in policy["shadowrocket_hijack"]),
         # Shadowrocket's equivalent of fake-ip-filter; it has no "+." wildcard.
         "always-real-ip = " + ",".join(
             name for item in policy["fake_ip_filter"]
