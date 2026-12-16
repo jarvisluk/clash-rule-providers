@@ -139,7 +139,9 @@ class DnsPolicyTests(unittest.TestCase):
     def test_shadowrocket_includes_aggregated_proxy_groups(self):
         text = build()
         self.assertIn("[Proxy Group]", text)
-        self.assertIn("🚀 节点选择 = select,🇯🇵 NRT-全部,", text)
+        self.assertIn("🚀 节点选择 = select,♻️ 自动兜底,⚡ 全部测速,🇯🇵 NRT-全部,", text)
+        self.assertIn("♻️ 自动兜底 = fallback,🇯🇵 NRT-全部,🇺🇸 PHX-全部,⚡ 全部测速,PROXY,", text)
+        self.assertIn("⚡ 全部测速 = url-test,", text)
         for group in ("🇯🇵 NRT-HY2", "🇯🇵 NRT-TUIC", "🇯🇵 NRT-AnyTLS", "🇯🇵 NRT-Reality", "🇯🇵 NRT-全部",
                       "🇺🇸 PHX-HY2", "🇺🇸 PHX-TUIC", "🇺🇸 PHX-AnyTLS", "🇺🇸 PHX-Reality", "🇺🇸 PHX-全部"):
             self.assertIn(f"{group} = url-test,", text)

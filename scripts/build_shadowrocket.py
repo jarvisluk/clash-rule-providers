@@ -19,23 +19,28 @@ PLAIN_UPDATE_URL = "https://raw.githubusercontent.com/jarvisluk/clash-rule-provi
 ROUTING = ROOT / "policy" / "routing.yaml"
 SUPPORTED = {"DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD", "IP-CIDR", "IP-CIDR6", "DST-PORT"}
 PROXY_GROUP_NAME = "🚀 节点选择"
+FALLBACK_GROUP_NAME = "♻️ 自动兜底"
+ALL_URL_TEST_GROUP_NAME = "⚡ 全部测速"
+ALL_NODES_REGEX = "^(?!.*(剩余|到期|流量|官网|重置|套餐|GB|Expire|Traffic)).*$"
 URL_TEST_URL = "http://www.gstatic.com/generate_204"
 AGGREGATED_GROUPS = [
-    ("🇯🇵 NRT-HY2", "^JP-NRT-.*-HY2$"),
-    ("🇯🇵 NRT-TUIC", "^JP-NRT-.*-TUIC$"),
-    ("🇯🇵 NRT-AnyTLS", "^JP-NRT-.*-AnyTLS$"),
-    ("🇯🇵 NRT-Reality", "^JP-NRT-.*-Reality$"),
-    ("🇯🇵 NRT-全部", "^JP-NRT-"),
-    ("🇺🇸 PHX-HY2", "^US-PHX-.*-HY2$"),
-    ("🇺🇸 PHX-TUIC", "^US-PHX-.*-TUIC$"),
-    ("🇺🇸 PHX-AnyTLS", "^US-PHX-.*-AnyTLS$"),
-    ("🇺🇸 PHX-Reality", "^US-PHX-.*-Reality$"),
-    ("🇺🇸 PHX-全部", "^US-PHX-"),
+    ("🇯🇵 NRT-HY2", "JP-NRT-.*-HY2$"),
+    ("🇯🇵 NRT-TUIC", "JP-NRT-.*-TUIC$"),
+    ("🇯🇵 NRT-AnyTLS", "JP-NRT-.*-AnyTLS$"),
+    ("🇯🇵 NRT-Reality", "JP-NRT-.*-Reality$"),
+    ("🇯🇵 NRT-全部", "JP-NRT-"),
+    ("🇺🇸 PHX-HY2", "US-PHX-.*-HY2$"),
+    ("🇺🇸 PHX-TUIC", "US-PHX-.*-TUIC$"),
+    ("🇺🇸 PHX-AnyTLS", "US-PHX-.*-AnyTLS$"),
+    ("🇺🇸 PHX-Reality", "US-PHX-.*-Reality$"),
+    ("🇺🇸 PHX-全部", "US-PHX-"),
 ]
 
 
 def shadowrocket_proxy_groups() -> list[str]:
     select_members = [
+        FALLBACK_GROUP_NAME,
+        ALL_URL_TEST_GROUP_NAME,
         "🇯🇵 NRT-全部",
         "🇯🇵 NRT-HY2",
         "🇯🇵 NRT-TUIC",
@@ -50,7 +55,9 @@ def shadowrocket_proxy_groups() -> list[str]:
     ]
     lines = [
         "[Proxy Group]",
-        f"{PROXY_GROUP_NAME} = select,{','.join(select_members)},policy-select-name=🇯🇵 NRT-全部",
+        f"{PROXY_GROUP_NAME} = select,{','.join(select_members)},policy-select-name={FALLBACK_GROUP_NAME}",
+        f"{FALLBACK_GROUP_NAME} = fallback,🇯🇵 NRT-全部,🇺🇸 PHX-全部,{ALL_URL_TEST_GROUP_NAME},PROXY,url={URL_TEST_URL},interval=300,timeout=5",
+        f"{ALL_URL_TEST_GROUP_NAME} = url-test,url={URL_TEST_URL},interval=300,tolerance=50,timeout=5,select=0,policy-regex-filter={ALL_NODES_REGEX}",
     ]
     for name, pattern in AGGREGATED_GROUPS:
         lines.append(
