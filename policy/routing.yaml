@@ -95,6 +95,9 @@ providers:
 - name: cloudflare
   group: 🌩 Cloudflare
   policy: PROXY
+- name: jlc
+  group: 🔌 JLC
+  policy: PROXY
 - name: lan
   group: DIRECT
   policy: DIRECT
