@@ -17,6 +17,9 @@ providers:
 - name: gemini
   group: 🤖 Gemini
   policy: PROXY
+- name: apple-ai
+  group: 🍎 Apple AI
+  policy: PROXY
 - name: cursor
   group: 🖱 Cursor
   policy: PROXY
